@@ -1,0 +1,29 @@
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── Velocity Billing theme ─────────────────────────────────────────────────
+   Charcoal + silver + bronze to match the splash screen.
+   Overrides are scoped to Tailwind utility classes so no component edits needed.
+──────────────────────────────────────────────────────────────────────────── */
+
+:root {
+  --bronze:     #c0845a;
+  --bronze-hov: #d4956a;
+  --bronze-dim: rgba(192,132,90,0.12);
+}
+
+/* Bronze accents replace blue throughout */
+.bg-blue-50                { background-color: var(--bronze-dim) !important; }
+.hover\:bg-blue-50:hover   { background-color: var(--bronze-dim) !important; }
+.bg-blue-600               { background-color: var(--bronze)     !important; }
+.hover\:bg-blue-700:hover  { background-color: var(--bronze-hov) !important; }
+.text-blue-700             { color: var(--bronze) !important; }
+.text-blue-600             { color: var(--bronze) !important; }
+.focus\:ring-blue-500:focus { --tw-ring-color: var(--bronze) !important; }
+input:focus, textarea:focus {
+  box-shadow: 0 0 0 2px var(--bronze) !important;
+  border-color: var(--bronze) !important;
+}
