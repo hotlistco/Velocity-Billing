@@ -98,10 +98,12 @@ export default function CalendarSync({ onGoToClients }: Props): JSX.Element {
 
   return (
     <div className="max-w-xl">
-      <h2 className="text-2xl font-semibold text-gray-800 mb-1">Calendar Sync</h2>
-      <p className="text-sm text-gray-500 mb-8">
-        Connect your Google Calendar to pull in appointments for billing.
-      </p>
+      <div className="bg-[#2e2e2e] border border-[#c0845a]/30 rounded-xl px-6 py-4 mb-8">
+        <h2 className="text-2xl font-semibold text-[#f5f0ea] mb-1">Calendar Sync</h2>
+        <p className="text-sm text-[#9d9180]">
+          Connect your Google Calendar to pull in appointments for billing.
+        </p>
+      </div>
 
       {/* ── Connection card ── */}
       <div className="bg-white border border-gray-200 rounded-xl p-5 mb-5">
@@ -123,7 +125,7 @@ export default function CalendarSync({ onGoToClients }: Props): JSX.Element {
             <button
               onClick={handleConnect}
               disabled={connecting}
-              className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
+              className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-full hover:bg-blue-700 disabled:opacity-50 transition-colors"
             >
               {connecting ? 'Opening browser…' : 'Connect Google Calendar'}
             </button>
@@ -145,7 +147,7 @@ export default function CalendarSync({ onGoToClients }: Props): JSX.Element {
             <button
               onClick={handleConnect}
               disabled={connecting}
-              className="shrink-0 px-3 py-1.5 text-xs font-medium text-white bg-amber-500 rounded-lg hover:bg-amber-600 disabled:opacity-50 transition-colors"
+              className="shrink-0 px-3 py-1.5 text-xs font-medium text-white bg-amber-500 rounded-full hover:bg-amber-600 disabled:opacity-50 transition-colors"
             >
               Re-authenticate
             </button>
@@ -163,7 +165,7 @@ export default function CalendarSync({ onGoToClients }: Props): JSX.Element {
             <button
               onClick={handleSync}
               disabled={syncStatus === 'syncing'}
-              className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
+              className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-full hover:bg-blue-700 disabled:opacity-50 transition-colors"
             >
               {syncStatus === 'syncing' ? 'Syncing…' : 'Sync now'}
             </button>

@@ -127,14 +127,16 @@ export default function PdfExport(): JSX.Element {
 
   return (
     <div className="max-w-lg">
-      <h2 className="text-2xl font-semibold text-gray-800 mb-1">PDF Export</h2>
-      <p className="text-sm text-gray-500 mb-8">
-        Generate a monthly billing PDF for a district. Invoice numbers are assigned automatically.
-        Files are saved to{' '}
-        <span className="font-mono text-xs bg-gray-100 px-1 py-0.5 rounded">
-          ~/Documents/BillingApp/
-        </span>
-      </p>
+      <div className="bg-[#2e2e2e] border border-[#c0845a]/30 rounded-xl px-6 py-4 mb-8">
+        <h2 className="text-2xl font-semibold text-[#f5f0ea] mb-1">PDF Export</h2>
+        <p className="text-sm text-[#9d9180]">
+          Generate a monthly billing PDF for a district. Invoice numbers are assigned automatically.
+          Files are saved to{' '}
+          <span className="font-mono text-xs bg-white/10 px-1 py-0.5 rounded text-[#c2cdd6]">
+            ~/Documents/BillingApp/
+          </span>
+        </p>
+      </div>
 
       {/* Generate Last */}
       {last && (
@@ -150,7 +152,7 @@ export default function PdfExport(): JSX.Element {
           <button
             onClick={handleGenerateLast}
             disabled={generatingLast || generating}
-            className="shrink-0 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-40 transition-colors"
+            className="shrink-0 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-full hover:bg-blue-700 disabled:opacity-40 transition-colors"
           >
             {generatingLast ? 'Generating…' : 'Generate Last'}
           </button>
@@ -170,7 +172,7 @@ export default function PdfExport(): JSX.Element {
             value={districtId}
             onChange={(e) => handleDistrictChange(e.target.value)}
             disabled={noDistricts}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 disabled:bg-gray-50 disabled:text-gray-400"
+            className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 disabled:bg-gray-50 disabled:text-gray-400"
           >
             <option value="">Select a district…</option>
             {districts.map((d) => (
@@ -186,7 +188,7 @@ export default function PdfExport(): JSX.Element {
               type="date"
               value={startDate}
               onChange={(e) => { setStartDate(e.target.value); setResult(null); setDateError(null) }}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
+              className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
             />
           </div>
           <div className="flex-1">
@@ -196,7 +198,7 @@ export default function PdfExport(): JSX.Element {
               value={endDate}
               min={startDate || undefined}
               onChange={(e) => { setEndDate(e.target.value); setResult(null); setDateError(null) }}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
+              className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
             />
           </div>
         </div>
@@ -223,14 +225,14 @@ export default function PdfExport(): JSX.Element {
                     type="date"
                     value={charge.date}
                     onChange={e => updateCharge(idx, 'date', e.target.value)}
-                    className="border border-gray-300 rounded-lg px-2 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 w-36 shrink-0"
+                    className="border border-gray-300 rounded-xl px-2 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 w-36 shrink-0"
                   />
                   <input
                     type="text"
                     placeholder="Description"
                     value={charge.description}
                     onChange={e => updateCharge(idx, 'description', e.target.value)}
-                    className="flex-1 border border-gray-300 rounded-lg px-2 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 min-w-0"
+                    className="flex-1 border border-gray-300 rounded-xl px-2 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 min-w-0"
                   />
                   <input
                     type="number"
@@ -238,7 +240,7 @@ export default function PdfExport(): JSX.Element {
                     placeholder="0.00"
                     value={charge.amount === 0 ? '' : charge.amount}
                     onChange={e => updateCharge(idx, 'amount', parseFloat(e.target.value) || 0)}
-                    className="border border-gray-300 rounded-lg px-2 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 w-24 shrink-0 text-right"
+                    className="border border-gray-300 rounded-xl px-2 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 w-24 shrink-0 text-right"
                   />
                   <button
                     type="button"
@@ -265,7 +267,7 @@ export default function PdfExport(): JSX.Element {
         <button
           onClick={handleGenerate}
           disabled={!canGenerate}
-          className="w-full py-2.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-40 transition-colors"
+          className="w-full py-2.5 text-sm font-medium text-white bg-blue-600 rounded-full hover:bg-blue-700 disabled:opacity-40 transition-colors"
         >
           {generating ? 'Generating…' : 'Generate PDF'}
         </button>

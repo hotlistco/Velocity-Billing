@@ -22,7 +22,7 @@ const NAV: { label: string; screen: Screen; group?: string }[] = [
   { label: 'LLC Info', screen: 'llc', group: 'Settings' },
   { label: 'Districts', screen: 'districts', group: 'Settings' },
   { label: 'Clients', screen: 'clients', group: 'Settings' },
-  { label: 'Billing Config', screen: 'billing-config', group: 'Settings' },
+  { label: 'Billing Configuration', screen: 'billing-config', group: 'Settings' },
   { label: 'Calendar Sync', screen: 'calendar-sync' },
   { label: 'Mileage Entry', screen: 'mileage' },
   { label: 'PDF Export', screen: 'pdf-export' },
@@ -85,12 +85,21 @@ function SplashScreen({ visible }: { visible: boolean }): JSX.Element {
       <div style={{ textAlign: 'center' }}>
         {/* Lightning bolt — drops in then pulses */}
         <div style={{
-          fontSize: 52,
+          display: 'flex',
+          justifyContent: 'center',
           lineHeight: 1,
           marginBottom: 18,
           animation: 'bolt-drop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both, bolt-pulse 1.6s ease-in-out 0.5s infinite alternate',
         }}>
-          ⚡
+          <svg width="56" height="56" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="splashBolt" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#f0b882" />
+                <stop offset="100%" stopColor="#9a5e2e" />
+              </linearGradient>
+            </defs>
+            <path d="M13 3L5 14h7l-1 7 8-11h-7l1-7z" fill="url(#splashBolt)" />
+          </svg>
         </div>
 
         {/* "Velocity" — slides up */}
@@ -211,6 +220,7 @@ export default function App(): JSX.Element {
   const [splashVisible, setSplashVisible] = useState(true)
   const [splashGone,    setSplashGone]    = useState(false)
   const [clientPrefill, setClientPrefill] = useState('')
+  const [sidebarLogo, setSidebarLogo] = useState<string | null>(null)
 
   const paintedRef   = useRef(false)
   const minTimeRef   = useRef(false)
@@ -223,6 +233,10 @@ export default function App(): JSX.Element {
       setTimeout(() => setSplashGone(true), 700)
     }
   }
+
+  useEffect(() => {
+    window.api.llc.getLogo().then(setSidebarLogo)
+  }, [])
 
   useEffect(() => {
     // Minimum time: long enough for the full progress bar animation to finish
@@ -251,11 +265,12 @@ export default function App(): JSX.Element {
           during the splash animation. */}
       {splashGone && (
         <>
-          <aside className="w-52 shrink-0 bg-white border-r border-gray-200 flex flex-col py-4">
+          <aside className="w-52 shrink-0 bg-white border-r border-gray-200 flex flex-col pt-4">
             <div className="px-4 mb-6">
-              <h1 className="text-sm font-semibold text-gray-500 uppercase tracking-widest">
-                Velocity Billing
-              </h1>
+              <div style={{ fontFamily: "'Rajdhani', sans-serif", fontWeight: 700, letterSpacing: '0.18em', textTransform: 'uppercase', lineHeight: 1.1, textAlign: 'center', background: '#2e2e2e', border: '1px solid rgba(192,132,90,0.35)', borderRadius: 12, padding: '10px 8px' }}>
+                <div style={{ fontSize: 22, color: '#c2cdd6' }}>Velocity</div>
+                <div style={{ fontSize: 22, color: '#c0845a' }}>Billing</div>
+              </div>
             </div>
 
             <nav className="flex-1 px-2 space-y-0.5">
@@ -272,7 +287,7 @@ export default function App(): JSX.Element {
                     )}
                     <button
                       onClick={() => setActive(item.screen)}
-                      className={`w-full text-left px-3 py-2 rounded-md text-sm transition-colors ${
+                      className={`w-full text-left px-3 py-2 rounded-xl text-sm transition-colors ${
                         active === item.screen
                           ? 'bg-blue-50 text-blue-700 font-medium'
                           : 'text-gray-700 hover:bg-gray-100'
@@ -284,6 +299,17 @@ export default function App(): JSX.Element {
                 )
               })}
             </nav>
+
+            {sidebarLogo && (
+              <div className="px-3 pb-3 mt-2">
+                <img
+                  src={sidebarLogo}
+                  alt="Company logo"
+                  className="w-full object-contain"
+                  style={{ display: 'block', maxHeight: 64 }}
+                />
+              </div>
+            )}
           </aside>
 
           <main className="flex-1 overflow-y-auto p-8">

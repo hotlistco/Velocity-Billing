@@ -54,10 +54,12 @@ export default function BillingConfig(): JSX.Element {
 
   return (
     <div className="max-w-lg">
-      <h2 className="text-2xl font-semibold text-gray-800 mb-1">Billing Config</h2>
-      <p className="text-sm text-gray-500 mb-8">
-        Global settings that apply to all clients and invoices.
-      </p>
+      <div className="bg-[#2e2e2e] border border-[#c0845a]/30 rounded-xl px-6 py-4 mb-8">
+        <h2 className="text-2xl font-semibold text-[#f5f0ea] mb-1">Billing Configuration</h2>
+        <p className="text-sm text-[#9d9180]">
+          Global settings that apply to all clients and invoices.
+        </p>
+      </div>
 
       <div className="bg-white border border-gray-200 rounded-xl p-6 space-y-2">
         <label className="block text-sm font-medium text-gray-700">
@@ -74,7 +76,7 @@ export default function BillingConfig(): JSX.Element {
           onChange={(e) => setCompanyTag(e.target.value)}
           placeholder="ABC"
           maxLength={20}
-          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow"
+          className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow"
         />
       </div>
 
@@ -100,7 +102,7 @@ export default function BillingConfig(): JSX.Element {
                 if (errors.rate) setErrors((prev) => ({ ...prev, rate: undefined }))
               }}
               placeholder="50"
-              className={`w-full border rounded-lg px-3 py-2 pr-8 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow ${
+              className={`w-full border rounded-xl px-3 py-2 pr-8 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow ${
                 errors.rate ? 'border-red-400 bg-red-50' : 'border-gray-300'
               }`}
             />
@@ -132,7 +134,7 @@ export default function BillingConfig(): JSX.Element {
                 if (errors.mileage) setErrors((prev) => ({ ...prev, mileage: undefined }))
               }}
               placeholder="0.67"
-              className={`w-full border rounded-lg pl-7 pr-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow ${
+              className={`w-full border rounded-xl pl-7 pr-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow ${
                 errors.mileage ? 'border-red-400 bg-red-50' : 'border-gray-300'
               }`}
             />
@@ -155,18 +157,18 @@ export default function BillingConfig(): JSX.Element {
           value={mapsApiKey}
           onChange={(e) => setMapsApiKey(e.target.value)}
           placeholder="eyJ…"
-          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow"
+          className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm font-mono text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow"
         />
       </div>
 
       {saveError && (
-        <p className="mt-4 text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{saveError}</p>
+        <p className="mt-4 text-xs text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2">{saveError}</p>
       )}
       <div className="flex items-center gap-4 mt-4">
         <button
           onClick={handleSave}
           disabled={saving}
-          className="px-5 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
+          className="px-5 py-2 text-sm font-medium text-white bg-blue-600 rounded-full hover:bg-blue-700 disabled:opacity-50 transition-colors"
         >
           {saving ? 'Saving…' : 'Save'}
         </button>

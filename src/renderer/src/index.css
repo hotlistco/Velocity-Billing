@@ -1,29 +1,65 @@
-@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Lora:wght@400;500;600&family=Rajdhani:wght@700&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 /* ── Velocity Billing theme ─────────────────────────────────────────────────
-   Charcoal + silver + bronze to match the splash screen.
-   Overrides are scoped to Tailwind utility classes so no component edits needed.
+   Charcoal + silver + bronze, warm & approachable palette.
 ──────────────────────────────────────────────────────────────────────────── */
 
 :root {
   --bronze:     #c0845a;
   --bronze-hov: #d4956a;
   --bronze-dim: rgba(192,132,90,0.12);
+
+  /* Warm neutral palette */
+  --warm-bg:     #f5f0ea;
+  --warm-white:  #fefcfa;
+  --warm-border: #e5ddd3;
+  --warm-divide: #ede7df;
+  --warm-hover:  #ece6de;
 }
 
-/* Bronze accents replace blue throughout */
+/* ── Typography ────────────────────────────────────────────────────────── */
+body, input, textarea, select, button {
+  font-family: 'Lora', Georgia, 'Times New Roman', serif;
+}
+h2 { letter-spacing: -0.02em; }
+h3 { letter-spacing: -0.01em; }
+
+/* ── Warm backgrounds ──────────────────────────────────────────────────── */
+.bg-gray-50  { background-color: var(--warm-bg)    !important; }
+.bg-white    { background-color: var(--warm-white)  !important; }
+
+/* ── Warm borders ──────────────────────────────────────────────────────── */
+.border-gray-100 { border-color: var(--warm-divide) !important; }
+.border-gray-200 { border-color: var(--warm-border) !important; }
+.border-gray-300 { border-color: #d5cdc3 !important; }
+
+/* ── Warm hover states ─────────────────────────────────────────────────── */
+.hover\:bg-gray-50:hover   { background-color: var(--warm-hover) !important; }
+.hover\:bg-gray-100:hover  { background-color: var(--warm-hover) !important; }
+
+/* ── Warm table dividers ───────────────────────────────────────────────── */
+.divide-gray-100 > * + * { border-color: var(--warm-divide) !important; }
+
+/* ── Bronze accents replace blue throughout ────────────────────────────── */
 .bg-blue-50                { background-color: var(--bronze-dim) !important; }
 .hover\:bg-blue-50:hover   { background-color: var(--bronze-dim) !important; }
+.hover\:bg-blue-100:hover  { background-color: rgba(192,132,90,0.18) !important; }
 .bg-blue-600               { background-color: var(--bronze)     !important; }
 .hover\:bg-blue-700:hover  { background-color: var(--bronze-hov) !important; }
 .text-blue-700             { color: var(--bronze) !important; }
 .text-blue-600             { color: var(--bronze) !important; }
-.focus\:ring-blue-500:focus { --tw-ring-color: var(--bronze) !important; }
-input:focus, textarea:focus {
-  box-shadow: 0 0 0 2px var(--bronze) !important;
+.border-blue-200           { border-color: rgba(192,132,90,0.35) !important; }
+
+/* ── Focus rings ───────────────────────────────────────────────────────── */
+.focus\:ring-blue-500:focus  { --tw-ring-color: var(--bronze) !important; }
+.focus\:ring-blue-100:focus  { --tw-ring-color: rgba(192,132,90,0.2) !important; }
+.focus\:border-blue-400:focus { border-color: var(--bronze) !important; }
+input:focus, textarea:focus, select:focus {
+  box-shadow: 0 0 0 2px rgba(192,132,90,0.25) !important;
   border-color: var(--bronze) !important;
+  outline: none;
 }

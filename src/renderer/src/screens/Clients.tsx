@@ -121,10 +121,10 @@ export default function Clients({ prefillName, onPrefillConsumed }: Props): JSX.
 
   return (
     <div className="max-w-2xl">
-      <div className="flex items-start justify-between mb-8">
+      <div className="flex items-center justify-between bg-[#2e2e2e] border border-[#c0845a]/30 rounded-xl px-6 py-4 mb-8">
         <div>
-          <h2 className="text-2xl font-semibold text-gray-800 mb-1">Clients</h2>
-          <p className="text-sm text-gray-500">
+          <h2 className="text-2xl font-semibold text-[#f5f0ea] mb-1">Clients</h2>
+          <p className="text-sm text-[#9d9180]">
             People you service. Each client must belong to a district.
           </p>
         </div>
@@ -132,7 +132,7 @@ export default function Clients({ prefillName, onPrefillConsumed }: Props): JSX.
           onClick={openAdd}
           disabled={districts.length === 0}
           title={districts.length === 0 ? 'Add a district first' : undefined}
-          className="shrink-0 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="shrink-0 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-full hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
           Add client
         </button>
@@ -198,7 +198,7 @@ export default function Clients({ prefillName, onPrefillConsumed }: Props): JSX.
                       <div className="flex items-center justify-end gap-2">
                         <button
                           onClick={() => openEdit(c)}
-                          className="px-3 py-1.5 text-xs font-medium text-gray-600 border border-gray-200 rounded-md hover:bg-gray-100 transition-colors"
+                          className="px-3 py-1.5 text-xs font-medium text-gray-600 border border-gray-200 rounded-full hover:bg-gray-100 transition-colors"
                         >
                           Edit
                         </button>
@@ -242,7 +242,7 @@ export default function Clients({ prefillName, onPrefillConsumed }: Props): JSX.
             <select
               value={form.district_id}
               onChange={(e) => set('district_id')(e.target.value)}
-              className={`w-full border rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow ${
+              className={`w-full border rounded-xl px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow ${
                 errors.district_id ? 'border-red-400 bg-red-50' : 'border-gray-300 bg-white'
               }`}
             >

@@ -156,16 +156,18 @@ export default function MileageEntry(): JSX.Element {
 
   return (
     <div className="max-w-4xl">
-      <h2 className="text-2xl font-semibold text-gray-800 mb-1">Mileage Entry</h2>
-      <p className="text-sm text-gray-500 mb-6">
-        Enter miles driven to each appointment. Saves automatically when you leave the field.
-      </p>
+      <div className="bg-[#2e2e2e] border border-[#c0845a]/30 rounded-xl px-6 py-4 mb-6">
+        <h2 className="text-2xl font-semibold text-[#f5f0ea] mb-1">Mileage Entry</h2>
+        <p className="text-sm text-[#9d9180]">
+          Enter miles driven to each appointment. Saves automatically when you leave the field.
+        </p>
+      </div>
 
       {/* Month nav */}
       <div className="flex items-center gap-3 mb-4">
         <button
           onClick={prevMonth}
-          className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-gray-100 text-gray-500 text-lg leading-none"
+          className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100 text-gray-500 text-lg leading-none"
         >
           ‹
         </button>
@@ -174,7 +176,7 @@ export default function MileageEntry(): JSX.Element {
         </span>
         <button
           onClick={nextMonth}
-          className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-gray-100 text-gray-500 text-lg leading-none"
+          className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100 text-gray-500 text-lg leading-none"
         >
           ›
         </button>
@@ -185,7 +187,7 @@ export default function MileageEntry(): JSX.Element {
           <button
             onClick={handleAutoCalc}
             disabled={autoCalcing || matched.length === 0}
-            className="px-3 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 disabled:opacity-40 transition-colors whitespace-nowrap"
+            className="px-3 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-full hover:bg-blue-100 disabled:opacity-40 transition-colors whitespace-nowrap"
           >
             {autoCalcing ? 'Calculating…' : 'Auto-calculate mileage'}
           </button>

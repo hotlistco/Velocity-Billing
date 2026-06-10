@@ -110,16 +110,16 @@ export default function Districts(): JSX.Element {
 
   return (
     <div className="max-w-2xl">
-      <div className="flex items-start justify-between mb-8">
+      <div className="flex items-center justify-between bg-[#2e2e2e] border border-[#c0845a]/30 rounded-xl px-6 py-4 mb-8">
         <div>
-          <h2 className="text-2xl font-semibold text-gray-800 mb-1">Districts</h2>
-          <p className="text-sm text-gray-500">
+          <h2 className="text-2xl font-semibold text-[#f5f0ea] mb-1">Districts</h2>
+          <p className="text-sm text-[#9d9180]">
             Organizations you bill. One invoice is generated per district each month.
           </p>
         </div>
         <button
           onClick={openAdd}
-          className="shrink-0 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
+          className="shrink-0 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-full hover:bg-blue-700 transition-colors"
         >
           Add district
         </button>
@@ -186,13 +186,13 @@ export default function Districts(): JSX.Element {
                       <div className="flex items-center justify-end gap-2">
                         <button
                           onClick={() => openEdit(d)}
-                          className="px-3 py-1.5 text-xs font-medium text-gray-600 border border-gray-200 rounded-md hover:bg-gray-100 transition-colors"
+                          className="px-3 py-1.5 text-xs font-medium text-gray-600 border border-gray-200 rounded-full hover:bg-gray-100 transition-colors"
                         >
                           Edit
                         </button>
                         <button
                           onClick={() => setConfirmDeleteId(d.id)}
-                          className="px-3 py-1.5 text-xs font-medium text-red-500 border border-red-100 rounded-md hover:bg-red-50 transition-colors"
+                          className="px-3 py-1.5 text-xs font-medium text-red-500 border border-red-100 rounded-full hover:bg-red-50 transition-colors"
                         >
                           Delete
                         </button>
@@ -256,7 +256,7 @@ export default function Districts(): JSX.Element {
                 value={form.billing_rate}
                 onChange={(e) => set('billing_rate')(e.target.value)}
                 placeholder="75.00"
-                className={`w-full border rounded-lg pl-7 pr-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow ${
+                className={`w-full border rounded-xl pl-7 pr-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow ${
                   errors.billing_rate ? 'border-red-400 bg-red-50' : 'border-gray-300 bg-white'
                 }`}
               />

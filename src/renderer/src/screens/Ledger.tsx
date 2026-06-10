@@ -292,10 +292,10 @@ export default function Ledger(): JSX.Element {
   return (
     <div>
       {/* Page header */}
-      <div className="flex items-start justify-between mb-6">
+      <div className="flex items-center justify-between bg-[#2e2e2e] border border-[#c0845a]/30 rounded-xl px-6 py-4 mb-6">
         <div>
-          <h2 className="text-2xl font-semibold text-gray-800 mb-1">Ledger</h2>
-          <p className="text-sm text-gray-500">Invoice history, payment status, and outstanding balances.</p>
+          <h2 className="text-2xl font-semibold text-[#f5f0ea] mb-1">Ledger</h2>
+          <p className="text-sm text-[#9d9180]">Invoice history, payment status, and outstanding balances.</p>
         </div>
 
         <div className="flex items-center gap-2 mt-1">
@@ -309,7 +309,7 @@ export default function Ledger(): JSX.Element {
             <button
               onClick={handleExport}
               disabled={exportStatus === 'saving'}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors disabled:opacity-50"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-sm font-medium transition-colors disabled:opacity-50"
               style={{ borderColor: BRONZE + '80', color: BRONZE, background: BRONZE + '0d' }}
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
@@ -321,7 +321,7 @@ export default function Ledger(): JSX.Element {
           )}
           <button
             onClick={deleteMode ? exitDeleteMode : () => setDeleteMode(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-sm font-medium transition-colors"
             style={deleteMode
               ? { borderColor: '#fca5a5', color: '#dc2626', background: '#fef2f2' }
               : { borderColor: '#e5e7eb', color: '#6b7280', background: '#fff' }}
@@ -355,7 +355,7 @@ export default function Ledger(): JSX.Element {
             <select
               value={filterDistrict}
               onChange={e => setFilterDistrict(e.target.value)}
-              className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-gray-400 min-w-[160px]"
+              className="border border-gray-300 rounded-xl px-3 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-gray-400 min-w-[160px]"
             >
               <option value="">All districts</option>
               {districts.map(d => (
@@ -367,7 +367,7 @@ export default function Ledger(): JSX.Element {
           {/* Status segmented control */}
           <div className="flex flex-col gap-1">
             <label className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Status</label>
-            <div className="flex rounded-lg border border-gray-300 overflow-hidden text-sm h-[34px]">
+            <div className="flex rounded-full border border-gray-300 overflow-hidden text-sm h-[34px]">
               {(['all', 'unpaid', 'paid'] as const).map(s => {
                 const active = filterStatus === s
                 const isPaidActive = active && s === 'paid'
@@ -398,13 +398,13 @@ export default function Ledger(): JSX.Element {
               <input
                 type="date" value={filterPeriodFrom}
                 onChange={e => setFilterPeriodFrom(e.target.value)}
-                className="border border-gray-300 rounded-lg px-2 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-gray-400"
+                className="border border-gray-300 rounded-xl px-2 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-gray-400"
               />
               <span className="text-xs text-gray-400">–</span>
               <input
                 type="date" value={filterPeriodTo}
                 onChange={e => setFilterPeriodTo(e.target.value)}
-                className="border border-gray-300 rounded-lg px-2 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-gray-400"
+                className="border border-gray-300 rounded-xl px-2 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-gray-400"
               />
             </div>
           </div>
@@ -416,13 +416,13 @@ export default function Ledger(): JSX.Element {
               <input
                 type="date" value={filterDueFrom}
                 onChange={e => setFilterDueFrom(e.target.value)}
-                className="border border-gray-300 rounded-lg px-2 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-gray-400"
+                className="border border-gray-300 rounded-xl px-2 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-gray-400"
               />
               <span className="text-xs text-gray-400">–</span>
               <input
                 type="date" value={filterDueTo}
                 onChange={e => setFilterDueTo(e.target.value)}
-                className="border border-gray-300 rounded-lg px-2 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-gray-400"
+                className="border border-gray-300 rounded-xl px-2 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-gray-400"
               />
             </div>
           </div>
@@ -469,7 +469,7 @@ export default function Ledger(): JSX.Element {
                 Clear selection
               </button>
               <button onClick={() => setDeleteConfirm(true)}
-                className="text-sm font-semibold px-3 py-1.5 rounded-lg border border-red-300 text-red-700 hover:bg-red-100 transition-colors">
+                className="text-sm font-semibold px-3 py-1.5 rounded-full border border-red-300 text-red-700 hover:bg-red-100 transition-colors">
                 Delete {selectedIds.size}
               </button>
             </>
@@ -482,7 +482,7 @@ export default function Ledger(): JSX.Element {
                 Cancel
               </button>
               <button onClick={handleDelete} disabled={deleting}
-                className="text-sm font-semibold px-3 py-1.5 rounded-lg text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 transition-colors">
+                className="text-sm font-semibold px-3 py-1.5 rounded-full text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 transition-colors">
                 {deleting ? 'Deleting…' : 'Confirm Delete'}
               </button>
             </>

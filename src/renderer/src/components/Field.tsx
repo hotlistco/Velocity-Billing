@@ -20,7 +20,7 @@ export default function Field({
   error
 }: FieldProps): JSX.Element {
   const base =
-    'w-full border rounded-lg px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow'
+    'w-full border rounded-xl px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow'
   const borderClass = error ? 'border-red-400 bg-red-50' : 'border-gray-300 bg-white'
 
   return (
