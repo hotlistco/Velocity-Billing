@@ -1,6 +1,28 @@
 import { google } from 'googleapis'
 import { getAuthClient } from './auth'
 
+type CalAuth = Parameters<typeof google.calendar>[0]['auth']
+
+export async function patchCalendarEventAbsent(
+  calendarId: string,
+  googleEventId: string,
+  absent: boolean
+): Promise<void> {
+  const auth = getAuthClient()
+  const cal = google.calendar({ version: 'v3', auth: auth as CalAuth })
+
+  const { data } = await cal.events.get({ calendarId, eventId: googleEventId })
+  const current = data.summary ?? ''
+
+  const newSummary = absent
+    ? /\s*-\s*ABSENT\s*$/i.test(current) ? current : `${current} - ABSENT`
+    : current.replace(/\s*-\s*ABSENT\s*$/i, '').trim()
+
+  if (newSummary === current) return
+
+  await cal.events.patch({ calendarId, eventId: googleEventId, requestBody: { summary: newSummary } })
+}
+
 export interface RawCalendarEvent {
   id: string
   summary: string
@@ -36,6 +58,12 @@ export async function fetchCalendarEvents(
     for (const item of res.data.items ?? []) {
       // Skip all-day events and events without a title
       if (!item.id || !item.summary || !item.start?.dateTime || !item.end?.dateTime) continue
+
+      // Skip events the user was invited to but has not accepted.
+      // Events with no attendee list (self-created, no invite) are always included.
+      // The self:true attendee entry is Google's marker for the calendar owner.
+      const selfAttendee = item.attendees?.find(a => a.self === true)
+      if (selfAttendee && selfAttendee.responseStatus !== 'accepted') continue
 
       events.push({
         id: item.id,

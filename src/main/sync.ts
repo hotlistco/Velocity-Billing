@@ -89,10 +89,11 @@ export async function syncCalendar(): Promise<SyncResult> {
       client_id      = excluded.client_id,
       district_id    = excluded.district_id,
       reason         = excluded.reason,
-      absent         = excluded.absent,
+      absent         = MAX(excluded.absent, events.absent),
       billed_hours   = excluded.billed_hours,
       billed_amount  = excluded.billed_amount
       -- mileage intentionally omitted: preserves manual entries on re-sync
+      -- absent uses MAX so a locally-set absent=1 is never silently reset to 0 by a sync
   `)
 
   let synced = 0
@@ -163,16 +164,19 @@ export async function syncCalendar(): Promise<SyncResult> {
       }
     }
 
-    // Remove local events in this month that no longer exist in Google Calendar
+    // Remove local events in this month that no longer appear in Google Calendar.
+    // Absent events (absent = 1) are preserved regardless — they are billing records
+    // for appointments that were scheduled but missed, and must survive calendar changes
+    // (e.g. events cancelled, response status changed, or attendee filter exclusions).
     if (returnedIds.length > 0) {
       const placeholders = returnedIds.map(() => '?').join(',')
       const result = db
-        .prepare(`DELETE FROM events WHERE date >= ? AND date <= ? AND google_event_id NOT IN (${placeholders})`)
+        .prepare(`DELETE FROM events WHERE date >= ? AND date <= ? AND absent = 0 AND google_event_id NOT IN (${placeholders})`)
         .run(monthStartStr, monthEndStr, ...returnedIds)
       deleted = result.changes
     } else {
       const result = db
-        .prepare(`DELETE FROM events WHERE date >= ? AND date <= ?`)
+        .prepare(`DELETE FROM events WHERE date >= ? AND date <= ? AND absent = 0`)
         .run(monthStartStr, monthEndStr)
       deleted = result.changes
     }

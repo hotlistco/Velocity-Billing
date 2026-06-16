@@ -4,7 +4,7 @@ import { join, extname } from 'path'
 import { tmpdir } from 'os'
 import { computeDistrictMonthlySummary } from './billing'
 import { nextInvoiceNumber } from './invoice'
-import { createInvoiceRecord } from './invoices'
+import { upsertInvoiceRecord } from './invoices'
 import { getDb } from './db'
 import type { DistrictMonthlySummary, PdfResult, MiscCharge } from '../shared/types'
 
@@ -14,15 +14,22 @@ export async function generateDistrictPdf(
   districtId: number,
   startDate: string,
   endDate: string,
-  miscCharges: MiscCharge[] = []
+  miscCharges: MiscCharge[] = [],
+  invoiceNumberOverride?: string
 ): Promise<PdfResult> {
   const summary = computeDistrictMonthlySummary(districtId, startDate, endDate)
   if (!summary) throw new Error('No billing data found for this district and period.')
 
-  // Assign invoice number atomically before any file I/O.
-  const invoiceNumber = nextInvoiceNumber()
-
   const db = getDb()
+  const existingRow = db
+    .prepare('SELECT id, invoice_number FROM invoices WHERE district_id = ? AND period_start = ? AND period_end = ?')
+    .get(districtId, startDate, endDate) as { id: number; invoice_number: string } | undefined
+
+  // For new invoices always advance the counter so peek never returns a stale value.
+  // For existing invoices the counter is untouched — we're updating in place.
+  // The override takes precedence over the base number in both cases.
+  const baseNumber = existingRow ? existingRow.invoice_number : nextInvoiceNumber()
+  const invoiceNumber = invoiceNumberOverride?.trim() || baseNumber
 
   const llc = db
     .prepare('SELECT * FROM llc WHERE id = 1')
@@ -90,7 +97,7 @@ export async function generateDistrictPdf(
   try { unlinkSync(tmpHtml) } catch {}
   writeFileSync(outputPath, pdfBuffer)
 
-  const record = createInvoiceRecord({
+  const { record, isUpdate } = upsertInvoiceRecord({
     invoice_number: invoiceNumber,
     district_id: districtId,
     period_start: startDate,
@@ -100,7 +107,7 @@ export async function generateDistrictPdf(
     misc_charges: miscCharges,
   })
 
-  return { path: outputPath, fileName, invoiceNumber, invoiceId: record.id }
+  return { path: outputPath, fileName, invoiceNumber, invoiceId: record.id, isUpdate }
 }
 
 // ---------------------------------------------------------------------------

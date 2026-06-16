@@ -186,7 +186,7 @@ export default function CalendarSync({ onGoToClients }: Props): JSX.Element {
             </svg>
             <span>
               {result.synced} appointment{result.synced !== 1 ? 's' : ''} synced.
-              {result.deleted > 0 && ` ${result.deleted} removed (deleted from Google Calendar).`}
+              {result.deleted > 0 && ` ${result.deleted} removed from local records (no longer in your accepted calendar events).`}
             </span>
           </div>
 

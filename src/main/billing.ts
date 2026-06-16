@@ -16,11 +16,11 @@ interface EventRow {
   duration_hours: number
   location: string
   client_name: string
-  client_id: number
+  client_id: number | null
   reason: string
   absent: number
   mileage: number
-  canonical_client_name: string
+  canonical_client_name: string | null
 }
 
 export function computeDistrictMonthlySummary(
@@ -47,15 +47,20 @@ export function computeDistrictMonthlySummary(
         e.location, e.client_name, e.client_id, e.reason, e.absent, e.mileage,
         c.name AS canonical_client_name
       FROM events e
-      JOIN clients c ON e.client_id = c.id
+      LEFT JOIN clients c ON e.client_id = c.id
       WHERE e.district_id = ? AND e.date BETWEEN ? AND ?
-      ORDER BY e.date, e.start_time, c.name`
+      ORDER BY e.date, e.start_time, COALESCE(c.name, e.client_name)`
     )
     .all(districtId, startDate, endDate) as EventRow[]
 
   if (rows.length === 0) return null
 
-  const clientMap = new Map<number, ClientSubtotal>()
+  // Keyed by client_id when matched, or by the raw calendar client_name when
+  // an event's client never matched a clients row (typo'd/deleted client).
+  // LEFT JOIN (rather than the previous INNER JOIN) so unmatched events —
+  // including absent ones — still land on the invoice instead of being
+  // silently dropped.
+  const clientMap = new Map<number | string, ClientSubtotal>()
 
   for (const row of rows) {
     const hours = row.duration_hours
@@ -69,6 +74,7 @@ export function computeDistrictMonthlySummary(
       date: row.date,
       start_time: row.start_time,
       end_time: row.end_time,
+      client_id: row.client_id,
       client_name: row.client_name,
       location: row.location,
       reason: row.reason,
@@ -78,10 +84,11 @@ export function computeDistrictMonthlySummary(
       amount
     }
 
-    if (!clientMap.has(row.client_id)) {
-      clientMap.set(row.client_id, {
+    const key = row.client_id ?? `unmatched:${row.client_name}`
+    if (!clientMap.has(key)) {
+      clientMap.set(key, {
         client_id: row.client_id,
-        client_name: row.canonical_client_name,
+        client_name: row.canonical_client_name ?? row.client_name,
         total_hours: 0,
         total_mileage: 0,
         total_amount: 0,
@@ -89,7 +96,7 @@ export function computeDistrictMonthlySummary(
       })
     }
 
-    const sub = clientMap.get(row.client_id)!
+    const sub = clientMap.get(key)!
     sub.total_hours = round2(sub.total_hours + hours)
     sub.total_mileage = round2(sub.total_mileage + row.mileage)
     sub.total_amount = round2(sub.total_amount + amount)
@@ -122,7 +129,7 @@ export function getAvailableBillingMonths(): BillingMonth[] {
         d.id AS district_id,
         d.name AS district_name
       FROM events e
-      JOIN clients c ON e.client_id = c.id
+      LEFT JOIN clients c ON e.client_id = c.id
       JOIN districts d ON e.district_id = d.id
       ORDER BY year DESC, month DESC, d.name`
     )

@@ -26,6 +26,8 @@ export const IPC = {
   // Events
   EVENTS_LIST:           'events:list',
   EVENTS_UPDATE_MILEAGE: 'events:updateMileage',
+  EVENTS_SET_ABSENT:     'events:setAbsent',
+  EVENTS_UPDATE_DETAILS: 'events:updateDetails',
   // Auth
   AUTH_STATUS:     'auth:status',
   AUTH_CONNECT:    'auth:connect',
@@ -57,6 +59,11 @@ export const IPC = {
   LEDGER_EXPORT_CSV:  'ledger:exportCsv',
   // Share / export
   EXPORT_PACKAGE: 'export:package',
+  // License
+  LICENSE_STATUS:  'license:status',
+  LICENSE_RECHECK: 'license:recheck',
+  LICENSE_GET_URL: 'license:getUrl',
+  LICENSE_SET_URL: 'license:setUrl',
 } as const
 
 export type IpcChannel = (typeof IPC)[keyof typeof IPC]

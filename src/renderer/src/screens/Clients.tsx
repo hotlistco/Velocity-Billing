@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import type { Client, District } from '../../../shared/types'
 import Modal from '../components/Modal'
 import Field from '../components/Field'
@@ -51,6 +51,23 @@ export default function Clients({ prefillName, onPrefillConsumed }: Props): JSX.
 
   const districtName = (id: number): string =>
     districts.find((d) => d.id === id)?.name ?? '—'
+
+  const [sortKey, setSortKey] = useState<'name' | 'district'>('name')
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
+
+  const sorted = useMemo(() => [...clients].sort((a, b) => {
+    const av = sortKey === 'name' ? a.name : districtName(a.district_id)
+    const bv = sortKey === 'name' ? b.name : districtName(b.district_id)
+    return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av)
+  }), [clients, districts, sortKey, sortDir])
+
+  const handleSort = (key: 'name' | 'district'): void => {
+    if (sortKey === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc')
+    else { setSortKey(key); setSortDir('asc') }
+  }
+
+  const sortArrow = (key: 'name' | 'district'): string =>
+    sortKey !== key ? '↕' : sortDir === 'asc' ? '↑' : '↓'
 
   const openAdd = (): void => {
     setForm(EMPTY_FORM)
@@ -158,17 +175,21 @@ export default function Clients({ prefillName, onPrefillConsumed }: Props): JSX.
           <table className="w-full text-sm">
             <thead className="bg-gray-50 border-b border-gray-200">
               <tr>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                  Client name
+                <th className="text-left px-4 py-3">
+                  <button onClick={() => handleSort('name')} className="flex items-center gap-1 text-xs font-semibold text-gray-500 uppercase tracking-wider hover:text-gray-700 transition-colors">
+                    Client name <span className="opacity-50">{sortArrow('name')}</span>
+                  </button>
                 </th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                  District
+                <th className="text-left px-4 py-3">
+                  <button onClick={() => handleSort('district')} className="flex items-center gap-1 text-xs font-semibold text-gray-500 uppercase tracking-wider hover:text-gray-700 transition-colors">
+                    District <span className="opacity-50">{sortArrow('district')}</span>
+                  </button>
                 </th>
                 <th className="px-4 py-3" />
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {clients.map((c) => (
+              {sorted.map((c) => (
                 <tr key={c.id} className="bg-white hover:bg-gray-50 transition-colors">
                   <td className="px-4 py-3 font-medium text-gray-900">{c.name}</td>
                   <td className="px-4 py-3 text-gray-500">{districtName(c.district_id)}</td>

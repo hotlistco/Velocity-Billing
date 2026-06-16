@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
+import LicenseLock from './components/LicenseLock'
+import PaymentWarning from './components/PaymentWarning'
 import LLCInfo from './screens/LLCInfo'
 import Districts from './screens/Districts'
 import Clients from './screens/Clients'
@@ -7,6 +9,7 @@ import CalendarSync from './screens/CalendarSync'
 import MileageEntry from './screens/MileageEntry'
 import PdfExport from './screens/PdfExport'
 import Ledger from './screens/Ledger'
+import About from './screens/About'
 
 type Screen =
   | 'llc'
@@ -17,6 +20,7 @@ type Screen =
   | 'mileage'
   | 'pdf-export'
   | 'ledger'
+  | 'about'
 
 const NAV: { label: string; screen: Screen; group?: string }[] = [
   { label: 'LLC Info', screen: 'llc', group: 'Settings' },
@@ -26,7 +30,8 @@ const NAV: { label: string; screen: Screen; group?: string }[] = [
   { label: 'Calendar Sync', screen: 'calendar-sync' },
   { label: 'Mileage Entry', screen: 'mileage' },
   { label: 'PDF Export', screen: 'pdf-export' },
-  { label: 'Ledger', screen: 'ledger' }
+  { label: 'Ledger', screen: 'ledger' },
+  { label: 'About', screen: 'about' }
 ]
 
 interface ContentProps {
@@ -61,6 +66,8 @@ function ScreenContent({ screen, navigate, clientPrefill, setClientPrefill }: Co
       return <PdfExport />
     case 'ledger':
       return <Ledger />
+    case 'about':
+      return <About />
   }
 }
 
@@ -215,12 +222,22 @@ function SplashScreen({ visible }: { visible: boolean }): JSX.Element {
   )
 }
 
+type LicenseStatus = { status: 'active' | 'warning' | 'locked'; lockDate: string; daysUntilLock: number }
+
 export default function App(): JSX.Element {
-  const [active, setActive] = useState<Screen>('llc')
+  const [active, setActive]           = useState<Screen>('llc')
   const [splashVisible, setSplashVisible] = useState(true)
   const [splashGone,    setSplashGone]    = useState(false)
   const [clientPrefill, setClientPrefill] = useState('')
-  const [sidebarLogo, setSidebarLogo] = useState<string | null>(null)
+  const [sidebarLogo, setSidebarLogo]   = useState<string | null>(null)
+  const [licenseStatus, setLicenseStatus] = useState<LicenseStatus | null>(null)
+
+  // Hidden admin panel — triple-click the sidebar brand logo to open
+  const [adminOpen, setAdminOpen]   = useState(false)
+  const [adminUrl,  setAdminUrl]    = useState('')
+  const [adminSaved, setAdminSaved] = useState(false)
+  const clickCountRef = useRef(0)
+  const clickTimerRef = useRef<ReturnType<typeof setTimeout>>()
 
   const paintedRef   = useRef(false)
   const minTimeRef   = useRef(false)
@@ -234,40 +251,72 @@ export default function App(): JSX.Element {
     }
   }
 
+  // License: check on mount + every 30 min
+  useEffect(() => {
+    const check = (): void => {
+      window.api.license.status().then(setLicenseStatus)
+    }
+    check()
+    const id = setInterval(check, 30 * 60 * 1000)
+    return () => clearInterval(id)
+  }, [])
+
   useEffect(() => {
     window.api.llc.getLogo().then(setSidebarLogo)
   }, [])
 
   useEffect(() => {
-    // Minimum time: long enough for the full progress bar animation to finish
-    const t = setTimeout(() => {
-      minTimeRef.current = true
-      tryDismiss()
-    }, 2900)
-
-    // Double rAF — guarantees the browser has committed and painted at least one frame.
-    // Only then do we allow dismiss, preventing the splash from cutting off mid-animation
-    // on slow machines where the first JS execution is delayed.
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      paintedRef.current = true
-      tryDismiss()
-    }))
-
+    const t = setTimeout(() => { minTimeRef.current = true; tryDismiss() }, 2900)
+    requestAnimationFrame(() => requestAnimationFrame(() => { paintedRef.current = true; tryDismiss() }))
     return () => clearTimeout(t)
   }, [])
+
+  function handleBrandClick(): void {
+    clickCountRef.current++
+    clearTimeout(clickTimerRef.current)
+    if (clickCountRef.current >= 3) {
+      clickCountRef.current = 0
+      window.api.license.getUrl().then((url) => { setAdminUrl(url); setAdminSaved(false); setAdminOpen(true) })
+    } else {
+      clickTimerRef.current = setTimeout(() => { clickCountRef.current = 0 }, 600)
+    }
+  }
+
+  async function handleAdminSave(): Promise<void> {
+    await window.api.license.setUrl(adminUrl)
+    const fresh = await window.api.license.recheck()
+    setLicenseStatus(fresh)
+    setAdminSaved(true)
+    setTimeout(() => setAdminOpen(false), 900)
+  }
+
+  // Waiting for first check
+  if (licenseStatus === null) {
+    return <div style={{ background: '#1e1e1e', position: 'fixed', inset: 0 }} />
+  }
+
+  // Locked — full block
+  if (licenseStatus.status === 'locked') {
+    return (
+      <LicenseLock
+        onUnlocked={() => window.api.license.recheck().then(setLicenseStatus)}
+      />
+    )
+  }
 
   return (
     <div className="flex h-screen bg-gray-50 text-gray-900">
       <SplashScreen visible={splashVisible} />
 
-      {/* Nothing below renders until the splash has fully faded out.
-          This prevents all screen components from competing for CPU
-          during the splash animation. */}
       {splashGone && (
         <>
           <aside className="w-52 shrink-0 bg-white border-r border-gray-200 flex flex-col pt-4">
             <div className="px-4 mb-6">
-              <div style={{ fontFamily: "'Rajdhani', sans-serif", fontWeight: 700, letterSpacing: '0.18em', textTransform: 'uppercase', lineHeight: 1.1, textAlign: 'center', background: '#2e2e2e', border: '1px solid rgba(192,132,90,0.35)', borderRadius: 12, padding: '10px 8px' }}>
+              {/* Triple-click to open hidden admin panel */}
+              <div
+                onClick={handleBrandClick}
+                style={{ fontFamily: "'Rajdhani', sans-serif", fontWeight: 700, letterSpacing: '0.18em', textTransform: 'uppercase', lineHeight: 1.1, textAlign: 'center', background: '#2e2e2e', border: '1px solid rgba(192,132,90,0.35)', borderRadius: 12, padding: '10px 8px', cursor: 'default', userSelect: 'none' }}
+              >
                 <div style={{ fontSize: 22, color: '#c2cdd6' }}>Velocity</div>
                 <div style={{ fontSize: 22, color: '#c0845a' }}>Billing</div>
               </div>
@@ -277,7 +326,6 @@ export default function App(): JSX.Element {
               {NAV.map((item, i) => {
                 const prevGroup = i > 0 ? NAV[i - 1].group : undefined
                 const showGroupLabel = item.group && item.group !== prevGroup
-
                 return (
                   <div key={item.screen}>
                     {showGroupLabel && (
@@ -302,20 +350,51 @@ export default function App(): JSX.Element {
 
             {sidebarLogo && (
               <div className="px-3 pb-3 mt-2">
-                <img
-                  src={sidebarLogo}
-                  alt="Company logo"
-                  className="w-full object-contain"
-                  style={{ display: 'block', maxHeight: 64 }}
-                />
+                <img src={sidebarLogo} alt="Company logo" className="w-full object-contain" style={{ display: 'block', maxHeight: 64 }} />
               </div>
             )}
           </aside>
 
-          <main className="flex-1 overflow-y-auto p-8">
-            <ScreenContent screen={active} navigate={setActive} clientPrefill={clientPrefill} setClientPrefill={setClientPrefill} />
-          </main>
+          <div className="flex-1 flex flex-col overflow-hidden">
+            {/* Warning banner — shown during grace period */}
+            {licenseStatus.status === 'warning' && (
+              <PaymentWarning lockDate={licenseStatus.lockDate} daysUntilLock={licenseStatus.daysUntilLock} />
+            )}
+            <main className="flex-1 overflow-y-auto p-8">
+              <ScreenContent screen={active} navigate={setActive} clientPrefill={clientPrefill} setClientPrefill={setClientPrefill} />
+            </main>
+          </div>
         </>
+      )}
+
+      {/* Hidden admin panel — triple-click the sidebar logo to open */}
+      {adminOpen && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 9998, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          onClick={(e) => { if (e.target === e.currentTarget) setAdminOpen(false) }}
+        >
+          <div style={{ background: '#1e1e1e', border: '1px solid #c0845a44', borderRadius: 14, padding: '28px 32px', width: 480, fontFamily: "'Lora', Georgia, serif" }}>
+            <h3 style={{ color: '#c0845a', fontSize: 13, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', margin: '0 0 16px' }}>
+              Service Control — Admin
+            </h3>
+            <p style={{ color: '#888', fontSize: 12, margin: '0 0 12px', lineHeight: 1.6 }}>
+              Status URL — must return <code style={{ color: '#c0845a' }}>{'{"active":true}'}</code> or <code style={{ color: '#c0845a' }}>{'{"active":false}'}</code>
+            </p>
+            <input
+              value={adminUrl}
+              onChange={(e) => { setAdminUrl(e.target.value); setAdminSaved(false) }}
+              placeholder="https://your-host.com/client-id/status"
+              style={{ width: '100%', background: '#2a2a2a', border: '1px solid #c0845a44', borderRadius: 8, color: '#f5f0ea', fontSize: 12, padding: '9px 12px', outline: 'none', boxSizing: 'border-box', fontFamily: 'monospace' }}
+            />
+            <div style={{ display: 'flex', gap: 10, marginTop: 14 }}>
+              <button onClick={handleAdminSave} style={{ flex: 1, padding: '9px 0', background: '#c0845a', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: "'Lora', Georgia, serif" }}>
+                {adminSaved ? 'Saved ✓' : 'Save & recheck'}
+              </button>
+              <button onClick={() => setAdminOpen(false)} style={{ padding: '9px 18px', background: 'transparent', color: '#666', border: '1px solid #333', borderRadius: 8, fontSize: 13, cursor: 'pointer', fontFamily: "'Lora', Georgia, serif" }}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   )

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef, useMemo, KeyboardEvent } from 'react'
 import type { District } from '../../../shared/types'
 import Modal from '../components/Modal'
 import Field from '../components/Field'
@@ -8,11 +8,83 @@ interface Form {
   name: string
   address: string
   billing_contact: string
-  billing_email: string
+  billing_emails: string[]   // internal: array; saved as comma-separated
   billing_rate: string
 }
 
-const EMPTY_FORM: Form = { name: '', address: '', billing_contact: '', billing_email: '', billing_rate: '' }
+const EMPTY_FORM: Form = { name: '', address: '', billing_contact: '', billing_emails: [], billing_rate: '' }
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+// ── Multi-email chip input ────────────────────────────────────────────────────
+function EmailChipInput({
+  emails,
+  onChange,
+}: {
+  emails: string[]
+  onChange: (emails: string[]) => void
+}): JSX.Element {
+  const [draft, setDraft] = useState('')
+  const [err, setErr]     = useState('')
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  const commit = (): void => {
+    const val = draft.trim().toLowerCase()
+    if (!val) return
+    if (!EMAIL_RE.test(val)) { setErr('Invalid email address.'); return }
+    if (emails.includes(val)) { setErr('Already added.'); return }
+    onChange([...emails, val])
+    setDraft('')
+    setErr('')
+  }
+
+  const remove = (email: string): void => onChange(emails.filter(e => e !== email))
+
+  const onKey = (e: KeyboardEvent<HTMLInputElement>): void => {
+    if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); commit() }
+    if (e.key === 'Backspace' && draft === '' && emails.length > 0) {
+      remove(emails[emails.length - 1])
+    }
+  }
+
+  return (
+    <div>
+      <label className="block text-sm font-medium text-gray-700 mb-1">Billing emails</label>
+      <div
+        className="min-h-[42px] w-full border border-gray-300 rounded-xl px-2 py-1.5 flex flex-wrap gap-1.5 items-center cursor-text focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-transparent bg-white"
+        onClick={() => inputRef.current?.focus()}
+      >
+        {emails.map(email => (
+          <span
+            key={email}
+            className="inline-flex items-center gap-1 bg-blue-50 text-blue-700 text-xs font-medium px-2.5 py-1 rounded-full"
+          >
+            {email}
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); remove(email) }}
+              className="text-blue-400 hover:text-blue-700 transition-colors leading-none"
+              aria-label={`Remove ${email}`}
+            >
+              ×
+            </button>
+          </span>
+        ))}
+        <input
+          ref={inputRef}
+          value={draft}
+          onChange={e => { setDraft(e.target.value); setErr('') }}
+          onKeyDown={onKey}
+          onBlur={commit}
+          placeholder={emails.length === 0 ? 'billing@district.edu' : 'Add another…'}
+          className="flex-1 min-w-[160px] text-sm outline-none bg-transparent placeholder:text-gray-400 py-0.5 px-1"
+        />
+      </div>
+      {err && <p className="text-xs text-red-500 mt-1">{err}</p>}
+      <p className="text-xs text-gray-400 mt-1">Press Enter or comma to add. All addresses receive the invoice.</p>
+    </div>
+  )
+}
 
 export default function Districts(): JSX.Element {
   const [districts, setDistricts] = useState<District[]>([])
@@ -24,6 +96,24 @@ export default function Districts(): JSX.Element {
   const [saveError, setSaveError] = useState<string | null>(null)
   const [deleteError, setDeleteError] = useState<{ id: number; message: string } | null>(null)
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null)
+
+  const [sortKey, setSortKey] = useState<'name' | 'billing_rate'>('name')
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
+
+  const sorted = useMemo(() => [...districts].sort((a, b) => {
+    const av = a[sortKey] as string | number
+    const bv = b[sortKey] as string | number
+    const cmp = av < bv ? -1 : av > bv ? 1 : 0
+    return sortDir === 'asc' ? cmp : -cmp
+  }), [districts, sortKey, sortDir])
+
+  const handleSort = (key: 'name' | 'billing_rate'): void => {
+    if (sortKey === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc')
+    else { setSortKey(key); setSortDir('asc') }
+  }
+
+  const sortArrow = (key: 'name' | 'billing_rate'): string =>
+    sortKey !== key ? '↕' : sortDir === 'asc' ? '↑' : '↓'
 
   const load = useCallback(async () => {
     const data = await window.api.districts.list()
@@ -44,7 +134,9 @@ export default function Districts(): JSX.Element {
       name: item.name,
       address: item.address,
       billing_contact: item.billing_contact,
-      billing_email: item.billing_email,
+      billing_emails: item.billing_email
+        ? item.billing_email.split(',').map(e => e.trim()).filter(Boolean)
+        : [],
       billing_rate: String(item.billing_rate)
     })
     setErrors({})
@@ -57,6 +149,8 @@ export default function Districts(): JSX.Element {
     setForm((f) => ({ ...f, [key]: v }))
     if (errors[key]) setErrors((e) => ({ ...e, [key]: undefined }))
   }
+
+  const setEmails = (emails: string[]): void => setForm(f => ({ ...f, billing_emails: emails }))
 
   const validate = (): boolean => {
     const e: Partial<Form> = {}
@@ -76,7 +170,7 @@ export default function Districts(): JSX.Element {
       name: form.name.trim(),
       address: form.address,
       billing_contact: form.billing_contact,
-      billing_email: form.billing_email.trim(),
+      billing_email: form.billing_emails.join(', '),
       billing_rate: parseFloat(form.billing_rate)
     }
     try {
@@ -137,23 +231,47 @@ export default function Districts(): JSX.Element {
           <table className="w-full text-sm">
             <thead className="bg-gray-50 border-b border-gray-200">
               <tr>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                  Organization
+                <th className="text-left px-4 py-3">
+                  <button onClick={() => handleSort('name')} className="flex items-center gap-1 text-xs font-semibold text-gray-500 uppercase tracking-wider hover:text-gray-700 transition-colors">
+                    Organization <span className="opacity-50">{sortArrow('name')}</span>
+                  </button>
                 </th>
                 <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                   Billing contact
                 </th>
                 <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                  Pay rate
+                  Billing emails
+                </th>
+                <th className="text-left px-4 py-3">
+                  <button onClick={() => handleSort('billing_rate')} className="flex items-center gap-1 text-xs font-semibold text-gray-500 uppercase tracking-wider hover:text-gray-700 transition-colors">
+                    Pay rate <span className="opacity-50">{sortArrow('billing_rate')}</span>
+                  </button>
                 </th>
                 <th className="px-4 py-3" />
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {districts.map((d) => (
+              {sorted.map((d) => (
                 <tr key={d.id} className="bg-white hover:bg-gray-50 transition-colors">
                   <td className="px-4 py-3 font-medium text-gray-900">{d.name}</td>
                   <td className="px-4 py-3 text-gray-500">{d.billing_contact || '—'}</td>
+                  <td className="px-4 py-3 text-gray-500">
+                    {(() => {
+                      const addrs = d.billing_email
+                        ? d.billing_email.split(',').map(e => e.trim()).filter(Boolean)
+                        : []
+                      if (addrs.length === 0) return <span className="text-gray-300">—</span>
+                      if (addrs.length === 1) return <span className="text-xs">{addrs[0]}</span>
+                      return (
+                        <span className="inline-flex items-center gap-1.5 text-xs">
+                          {addrs[0]}
+                          <span className="bg-blue-100 text-blue-700 font-medium px-1.5 py-0.5 rounded-full text-[10px]">
+                            +{addrs.length - 1}
+                          </span>
+                        </span>
+                      )
+                    })()}
+                  </td>
                   <td className="px-4 py-3 text-gray-700 font-mono text-xs">${d.billing_rate.toFixed(2)}/hr</td>
                   <td className="px-4 py-3">
                     {deleteError?.id === d.id ? (
@@ -235,13 +353,7 @@ export default function Districts(): JSX.Element {
             placeholder="Jane Doe"
             hint="Name of the person who receives invoices."
           />
-          <Field
-            label="Billing email"
-            value={form.billing_email}
-            onChange={set('billing_email')}
-            placeholder="billing@westside.edu"
-            hint="Email address invoices are sent to."
-          />
+          <EmailChipInput emails={form.billing_emails} onChange={setEmails} />
           {saveError && (
             <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{saveError}</p>
           )}

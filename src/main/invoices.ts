@@ -19,6 +19,46 @@ const SELECT_WITH_DISTRICT = `
   LEFT JOIN districts d ON d.id = i.district_id
 `
 
+// Upsert by (district_id, period_start, period_end).
+// If a record already exists for that period, updates amount/path/charges/invoice_number
+// while preserving paid status.
+export function upsertInvoiceRecord(
+  input: CreateInvoiceInput
+): { record: Invoice; isUpdate: boolean } {
+  const db = getDb()
+  const misc_charges = JSON.stringify(input.misc_charges ?? [])
+
+  const existing = db
+    .prepare('SELECT id FROM invoices WHERE district_id = ? AND period_start = ? AND period_end = ?')
+    .get(input.district_id, input.period_start, input.period_end) as { id: number } | undefined
+
+  if (existing) {
+    db.prepare(`
+      UPDATE invoices
+      SET total_amount   = @total_amount,
+          pdf_path       = @pdf_path,
+          misc_charges   = @misc_charges,
+          invoice_number = @invoice_number,
+          created_at     = @created_at
+      WHERE id = @id
+    `).run({
+      total_amount:   input.total_amount,
+      pdf_path:       input.pdf_path,
+      misc_charges,
+      invoice_number: input.invoice_number,
+      created_at:     new Date().toISOString(),
+      id:             existing.id,
+    })
+    const row = db
+      .prepare(`${SELECT_WITH_DISTRICT} WHERE i.id = ?`)
+      .get(existing.id) as Invoice
+    return { record: row, isUpdate: true }
+  }
+
+  const record = createInvoiceRecord(input)
+  return { record, isUpdate: false }
+}
+
 export function createInvoiceRecord(input: CreateInvoiceInput): Invoice {
   const db = getDb()
   const due_date = addDays(input.period_end, 15)

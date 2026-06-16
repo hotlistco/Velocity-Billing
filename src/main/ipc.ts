@@ -4,6 +4,7 @@ import { join, extname } from 'path'
 import { getDb } from './db'
 import { isAuthenticated, needsGmailReauth, startOAuthFlow, deleteToken } from './auth'
 import { syncCalendar } from './sync'
+import { patchCalendarEventAbsent } from './calendar'
 import { computeDistrictMonthlySummary, getAvailableBillingMonths } from './billing'
 import { generateDistrictPdf } from './pdf'
 import { sendInvoiceEmail } from './email'
@@ -11,6 +12,7 @@ import { nextInvoiceNumber, peekNextInvoiceNumber } from './invoice'
 import { listInvoices, createInvoiceRecord, setInvoicePaid, deleteInvoices } from './invoices'
 import { exportDataPackage } from './export'
 import { wrapHandler } from './errors'
+import { getAccessStatus, getStatusUrl, setStatusUrl } from './license'
 import { IPC } from '../shared/ipc'
 import type {
   LLC,
@@ -140,10 +142,94 @@ export function registerIpcHandlers(): void {
       })
   )
 
-  ipcMain.handle(IPC.EVENTS_UPDATE_MILEAGE, (_e, id: number, mileage: number) =>
+  ipcMain.handle(IPC.EVENTS_UPDATE_MILEAGE, (_e, id: number, mileage: number, lock = true) =>
     wrapHandler((): void => {
-      getDb().prepare('UPDATE events SET mileage = ? WHERE id = ?').run(mileage, id)
+      getDb()
+        .prepare('UPDATE events SET mileage = ?, mileage_locked = ? WHERE id = ?')
+        .run(mileage, lock ? 1 : 0, id)
     })
+  )
+
+  ipcMain.handle(IPC.EVENTS_SET_ABSENT, (_e, id: number, absent: boolean) =>
+    wrapHandler(async (): Promise<{ calendarUpdated: boolean; calendarError?: string }> => {
+      const db = getDb()
+      db.prepare('UPDATE events SET absent = ? WHERE id = ?').run(absent ? 1 : 0, id)
+
+      const row = db
+        .prepare('SELECT google_event_id FROM events WHERE id = ?')
+        .get(id) as { google_event_id: string } | undefined
+      if (!row?.google_event_id) return { calendarUpdated: false, calendarError: 'No Google event ID on record' }
+
+      const cfg = db
+        .prepare('SELECT calendar_id FROM config WHERE id = 1')
+        .get() as { calendar_id: string } | undefined
+      if (!cfg?.calendar_id) return { calendarUpdated: false, calendarError: 'No calendar configured' }
+
+      try {
+        await patchCalendarEventAbsent(cfg.calendar_id, row.google_event_id, absent)
+        return { calendarUpdated: true }
+      } catch (err) {
+        return {
+          calendarUpdated: false,
+          calendarError: err instanceof Error ? err.message : 'Failed to update Google Calendar'
+        }
+      }
+    })
+  )
+
+  ipcMain.handle(
+    IPC.EVENTS_UPDATE_DETAILS,
+    (
+      _e,
+      id: number,
+      fields: { client_id?: number | null; reason?: string; duration_hours?: number }
+    ) =>
+      wrapHandler((): void => {
+        const db = getDb()
+        const row = db.prepare('SELECT * FROM events WHERE id = ?').get(id) as CalendarEvent | undefined
+        if (!row) throw new Error('Event not found')
+
+        const client_id = fields.client_id !== undefined ? fields.client_id : row.client_id
+        const reason = fields.reason !== undefined ? fields.reason : row.reason
+        const duration_hours = fields.duration_hours !== undefined ? fields.duration_hours : row.duration_hours
+
+        // Keep the stored client_name aligned with a reassigned client so the
+        // line item displays the corrected name, not the stale calendar text.
+        let client_name = row.client_name
+        if (fields.client_id !== undefined) {
+          const client = client_id
+            ? (db.prepare('SELECT name FROM clients WHERE id = ?').get(client_id) as { name: string } | undefined)
+            : undefined
+          client_name = client?.name ?? row.client_name
+        }
+
+        const district = db
+          .prepare('SELECT billing_rate FROM districts WHERE id = ?')
+          .get(row.district_id) as { billing_rate: number } | undefined
+        const config = db
+          .prepare('SELECT absentee_rate_percent FROM config WHERE id = 1')
+          .get() as { absentee_rate_percent: number } | undefined
+        const rate = district
+          ? row.absent
+            ? district.billing_rate * ((config?.absentee_rate_percent ?? 50) / 100)
+            : district.billing_rate
+          : 0
+
+        db.prepare(
+          `UPDATE events SET
+            client_id = ?, client_name = ?, reason = ?,
+            duration_hours = ?, billed_hours = ?, billed_amount = ?
+          WHERE id = ?`
+        ).run(
+          client_id,
+          client_name,
+          reason,
+          duration_hours,
+          duration_hours,
+          Math.round(duration_hours * rate * 100) / 100,
+          id
+        )
+      })
   )
 
   // ── Auth ──────────────────────────────────────────────────────────────────
@@ -176,8 +262,8 @@ export function registerIpcHandlers(): void {
   // ── PDF generation ────────────────────────────────────────────────────────
   ipcMain.handle(
     IPC.PDF_GENERATE,
-    (_e, districtId: number, startDate: string, endDate: string, miscCharges: MiscCharge[] = []) =>
-      wrapHandler(() => generateDistrictPdf(districtId, startDate, endDate, miscCharges))
+    (_e, districtId: number, startDate: string, endDate: string, miscCharges: MiscCharge[] = [], invoiceNumber?: string) =>
+      wrapHandler(() => generateDistrictPdf(districtId, startDate, endDate, miscCharges, invoiceNumber))
   )
 
   // ── Invoice counter ───────────────────────────────────────────────────────
@@ -334,6 +420,12 @@ export function registerIpcHandlers(): void {
       return { error: err instanceof Error ? err.message : 'Unknown error' }
     }
   })
+
+  // ── License ───────────────────────────────────────────────────────────────
+  ipcMain.handle(IPC.LICENSE_STATUS,  () => getAccessStatus())
+  ipcMain.handle(IPC.LICENSE_RECHECK, () => getAccessStatus())   // same call, cache-busting handled client-side
+  ipcMain.handle(IPC.LICENSE_GET_URL, () => getStatusUrl())
+  ipcMain.handle(IPC.LICENSE_SET_URL, (_e, url: string) => { setStatusUrl(url); return true })
 
 }
 

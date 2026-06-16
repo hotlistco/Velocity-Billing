@@ -2,7 +2,7 @@ import Database from 'better-sqlite3'
 import { app } from 'electron'
 import { join } from 'path'
 
-const DB_VERSION = 14
+const DB_VERSION = 16
 
 let db: Database.Database
 
@@ -173,5 +173,27 @@ function migrate(db: Database.Database): void {
   if (currentVersion < 14) {
     db.exec("ALTER TABLE invoices ADD COLUMN misc_charges TEXT NOT NULL DEFAULT '[]'")
     db.pragma('user_version = 14')
+  }
+
+  if (currentVersion < 15) {
+    // Enforce one ledger entry per (district, period_start, period_end).
+    // Any pre-existing duplicates keep the highest id (most recent); older ones are removed first.
+    db.exec(`
+      DELETE FROM invoices
+      WHERE id NOT IN (
+        SELECT MAX(id)
+        FROM invoices
+        GROUP BY district_id, period_start, period_end
+      );
+
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_invoices_district_period
+        ON invoices(district_id, period_start, period_end);
+    `)
+    db.pragma('user_version = 15')
+  }
+
+  if (currentVersion < 16) {
+    db.exec('ALTER TABLE events ADD COLUMN mileage_locked INTEGER NOT NULL DEFAULT 0')
+    db.pragma('user_version = 16')
   }
 }

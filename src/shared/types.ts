@@ -43,6 +43,7 @@ export interface BillingLineItem {
   date: string
   start_time: string
   end_time: string
+  client_id: number | null
   client_name: string
   location: string
   reason: string
@@ -53,7 +54,7 @@ export interface BillingLineItem {
 }
 
 export interface ClientSubtotal {
-  client_id: number
+  client_id: number | null
   client_name: string
   total_hours: number
   total_mileage: number
@@ -86,6 +87,7 @@ export interface PdfResult {
   fileName: string
   invoiceNumber: string
   invoiceId: number
+  isUpdate: boolean   // true when an existing ledger entry was overwritten
 }
 
 export interface Invoice {
@@ -141,6 +143,7 @@ export interface CalendarEvent {
   reason: string
   absent: 0 | 1
   mileage: number
+  mileage_locked: 0 | 1
   billed_hours: number
   billed_amount: number
 }

@@ -56,8 +56,14 @@ const api = {
       year?: number
       month?: number
     }): Promise<CalendarEvent[]> => ipcRenderer.invoke(IPC.EVENTS_LIST, filters),
-    updateMileage: (id: number, mileage: number): Promise<void> =>
-      ipcRenderer.invoke(IPC.EVENTS_UPDATE_MILEAGE, id, mileage)
+    updateMileage: (id: number, mileage: number, lock = true): Promise<void> =>
+      ipcRenderer.invoke(IPC.EVENTS_UPDATE_MILEAGE, id, mileage, lock),
+    setAbsent: (id: number, absent: boolean): Promise<{ calendarUpdated: boolean; calendarError?: string }> =>
+      ipcRenderer.invoke(IPC.EVENTS_SET_ABSENT, id, absent),
+    updateDetails: (
+      id: number,
+      fields: { client_id?: number | null; reason?: string; duration_hours?: number }
+    ): Promise<void> => ipcRenderer.invoke(IPC.EVENTS_UPDATE_DETAILS, id, fields)
   },
 
   auth: {
@@ -86,9 +92,10 @@ const api = {
       districtId: number,
       startDate: string,
       endDate: string,
-      miscCharges: MiscCharge[] = []
+      miscCharges: MiscCharge[] = [],
+      invoiceNumber?: string
     ): Promise<PdfResult> =>
-      ipcRenderer.invoke(IPC.PDF_GENERATE, districtId, startDate, endDate, miscCharges)
+      ipcRenderer.invoke(IPC.PDF_GENERATE, districtId, startDate, endDate, miscCharges, invoiceNumber)
   },
 
   invoice: {
@@ -142,6 +149,17 @@ const api = {
   share: {
     exportPackage: (): Promise<string | null> =>
       ipcRenderer.invoke(IPC.EXPORT_PACKAGE),
+  },
+
+  license: {
+    status:  (): Promise<{ status: string; lockDate: string; daysUntilLock: number }> =>
+      ipcRenderer.invoke(IPC.LICENSE_STATUS),
+    recheck: (): Promise<{ status: string; lockDate: string; daysUntilLock: number }> =>
+      ipcRenderer.invoke(IPC.LICENSE_RECHECK),
+    getUrl: (): Promise<string> =>
+      ipcRenderer.invoke(IPC.LICENSE_GET_URL),
+    setUrl: (url: string): Promise<boolean> =>
+      ipcRenderer.invoke(IPC.LICENSE_SET_URL, url),
   }
 }
 
